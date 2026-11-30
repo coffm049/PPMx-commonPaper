@@ -389,6 +389,42 @@ end
 
 safe_q(v) = isempty(v) ? [missing, missing] : quantile(v, [0.05, 0.95])
 [safe_q(filter(!isnan, c)) for c in eachcol(gcounts)]
+
+# v3.0: redo box plots (overwrites earlier outputs)
+# 1) Subset posterior distributions of covariates: single (non-faceted) grouped boxplot,
+#    different colour per subset, not faceted.
+covarLong = DataFrame(variable=String[], subset=String[], value=Float64[])
+for c in 1:K, (v, var) in enumerate(modelVars)
+    vals = filter(isfinite, collect(skipmissing(varPost[:, v, c])))
+    append!(covarLong, DataFrame(variable=fill(string(var), length(vals)),
+                                 subset=fill("Subset "*string(c), length(vals)),
+                                 value=vals))
+end
+covarLong.variable = categorical(covarLong.variable; ordered=true, levels=string.(modelVars))
+covarLong.subset  = categorical(covarLong.subset;  ordered=true,
+                                levels=["Subset "*string(c) for c in 1:K])
+pCov = StatsPlots.boxplot(string.(covarLong.variable), covarLong.value;
+                         group=covarLong.subset, xrotation=45, legend=:outerright,
+                         outliers=false, palette=:tab20, ylabel="posterior mean",
+                         title="Subset posterior distributions of covariates")
+Plots.savefig(pCov, "output_v3-dl-centered/openTotal/groupCovarFull.png")
+
+# 2) Posterior distribution of associations: proper box plot, one box per variable per subset,
+#    no spurious extra boxes. `betas` is the long table (Subset, variable, value).
+assocBetas = deepcopy(betas)
+assocBetas.variable = categorical(string.(assocBetas.variable); ordered=true,
+                                  levels=string.(modelVars))
+assocBetas.Subset = Int.(assocBetas.Subset)
+assocPlots = Vector{Plots.Plot}(undef, K)
+for clu in 1:K
+    df1 = filter(row -> row.Subset == clu, assocBetas)
+    p = StatsPlots.boxplot(string.(df1.variable), df1.value; fillcolor=:steelblue,
+                           xrotation=45, legend=false, outliers=false,
+                           title="Subset "*string(clu))
+    assocPlots[clu] = p
+end
+pAssoc = plot(assocPlots..., layout=layout_k)
+Plots.savefig(pAssoc, "output_v3-dl-centered/openTotal/assocBoxFull.png")
  # [57.35, 294.3]
  # [22.700000000000003, 89.29999999999998]
  # [7.3500000000000005, 27.0]
