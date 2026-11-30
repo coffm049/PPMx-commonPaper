@@ -370,90 +370,57 @@ CSV.write("matches.csv", machDF)
 
 
 plots = Vector{Plots.Plot}(undef, nmatch)
-#violin!(p, fill(1, length(varPost[:, 1,1])), varPost[:,1,1])
 for clu in 1:nmatch
   # v2.0: tiny clusters can empty the frame inside the @pipe (quantile trim
   # collapses, groupby errors); fall back to a placeholder panel.
   try
     clu1 = matches[clu, 1]
-    df1 = @pipe DataFrame(varPost[:, :, clu1], :auto) |> 
+    df1 = @pipe DataFrame(varPost[:, :, clu1], :auto) |>
       rename(_, modelVars) |>
       stack |>
-      dropmissing |>
-      # transform(groupby(_, :variable), :value => (x-> quantile(x, 0.05)) => :q5, ungroup= true) |>
-      # transform(groupby(_, :variable), :value => (x-> quantile(x, 0.95)) => :q95, ungroup= true) |>
-      # filter(row -> row.q5 < row.value < row.q95, _) |>
-      transform(groupby(_, :variable), :value => (x-> mean(x)) => :m, ungroup = true) |>
-      transform(_, :variable => categorical => :variable) |>
-      combine(groupby(_, :variable), 
-          :value => (x -> quantile(x, 0.05)) => :lower,
-          :value => (x -> quantile(x, 0.95)) => :upper,
-      )
+      dropmissing
     df1.ARMS .= "ARMS1"
-    df1.x = levelcode.(df1.variable)
 
     clu2 = matches[clu, 2]
-    df2 = @pipe DataFrame(varPost2[:, :, clu2], :auto) |> 
+    df2 = @pipe DataFrame(varPost2[:, :, clu2], :auto) |>
       rename(_, modelVars) |>
       stack |>
-      dropmissing |>
-      # transform(groupby(_, :variable), :value => (x-> quantile(x, 0.05)) => :q5, ungroup= true) |>
-      # transform(groupby(_, :variable), :value => (x-> quantile(x, 0.95)) => :q95, ungroup= true) |>
-      # filter(row -> row.q5 < row.value < row.q95, _) |>
-      transform(groupby(_, :variable), :value => (x-> mean(x)) => :m, ungroup = true) |>
-      transform(_, :variable => categorical => :variable) |>
-      combine(groupby(_, :variable), 
-          :value => (x -> quantile(x, 0.05)) => :lower,
-          :value => (x -> quantile(x, 0.95)) => :upper,
-      )
-    df2.x = levelcode.(df2.variable)
+      dropmissing
     df2.ARMS .= "ARMS2"
-    # df = vcat(df1, df2)
 
-    width = 0.4
-    p = plot(; xlim = (0.5 - width, length(levels(df1.variable)) + 0.5 + width),
-         ylim = (minimum(df1.lower)-0.5 - width, maximum(df1.upper) + 0.5 + width),
-            xticks = (1:length(levels(df1.variable)), levels(df1.variable)),
-            legend=false
-            )
-    plot!(p, [NaN], [NaN], label = "ARMS1", fillcolor = :steelblue)
-    plot!(p, [NaN], [NaN], label = "ARMS2", fillcolor = :red, legend = true, legendfont = font(10))
-    for row in eachrow(df1)
-         xleft = row.x - width /2
-         xright = row.x + width /2
-         x_rect = [xleft, xright, xright, xleft]
-         y_rect = [row.lower, row.lower, row.upper, row.upper]
-         plot!(p, Shape(x_rect .- (width/2), y_rect), fillcolor = :steelblue, label = nothing)
-    end
-    for row in eachrow(df2)
-         xleft = row.x - width /2
-         xright = row.x + width /2
-         x_rect = [xleft, xright, xright, xleft]
-         y_rect = [row.lower, row.lower, row.upper, row.upper]
-         plot!(p, Shape(x_rect .+ (width/2), y_rect), fillcolor = :red, label= nothing)
-    end
+    df = vcat(df1, df2)
+    df.variable = categorical(string.(df.variable); levels=string.(modelVars), ordered=true)
 
-    plot!(p, title = "Subset" * string(clu), titlefont = font(10))
+    p = StatsPlots.boxplot(df.variable, df.value;
+      group = df.ARMS,
+      fillalpha = 0.6,
+      outliers = false,
+      bar_width = 0.7,
+      legend = (clu == nmatch - 1),
+      legendfont = font(5),
+      title = "Subset" * string(clu),
+      titlefont = font(10),
+      xrotation = 45,
+    )
     plots[clu] = p
   catch e
     @warn "Subset $clu covariate panel failed; using placeholder" exception=e
     plots[clu] = plot(title = "Subset" * string(clu) * " (insufficient data)", legend = false)
   end
 end
-    #p=@df df1 groupedviolin(:variable, :value, side = :left, label = "ARMS1", outliers=false)
-#   # @df df1 scatter!(:variable, :m, label = "ARMS1", side = :left)
-    #@df df2 groupedviolin!(:variable, :value, side = :right, label = "ARMS2", outliers=  false)
-#   # @df df2 scatter!(:variable, :m, label = "ARMS1", side = :right)
 
-
-for sp in plots[1:nmatch-2]
+for sp in plots[1:max(0, nmatch - 2)]
     xaxis!(sp, false, font = font(10))
-    plot!(sp, legend = false, bottom_margin = -10*Plots.mm)
+    plot!(sp, legend = false, bottom_margin = -10 * Plots.mm)
 end
-plot!(plots[nmatch-1], legend = true, legendfont = font(5))
-plot!(plots[nmatch], legend = false)
+if nmatch >= 2
+  plot!(plots[nmatch - 1], legend = true, legendfont = font(5))
+  plot!(plots[nmatch], legend = false)
+elseif nmatch == 1
+  plot!(plots[1], legend = true)
+end
 
-p2 = plot(plots..., layout = (ceil(Int, nmatch/2),2), xrotation=45)
+p2 = plot(plots[1:nmatch]..., layout = (ceil(Int, nmatch / 2), 2), xrotation = 45)
 Plots.savefig(p2, "output_v3-dl-centered/openTotal/groupCovarInterval.png")
 
 
@@ -495,58 +462,31 @@ end
     
 
 plots = Vector{Plots.Plot}(undef, nmatch)
+assocVars = [v for v in modelVars if !(v in [:age, :female])]
 for clu in 1:nmatch
   # v2.0: see covariate-panel note above; same empty-frame guard.
   try
     df1 = @pipe betas |>
-        subset(_, :Subset => x -> x .== matches[clu, 1]) |>
-        # transform(groupby(_, [:variable, :Subset]), :value => (x-> quantile(x, 0.1)) => :q5) |>
-        # transform(groupby(_, [:variable, :Subset]), :value => (x-> quantile(x, 0.9)) => :q95) |>
-        # filter(row -> row.q5 < row.value < row.q95, _) |>
-        transform(_, :variable => categorical => :variable) |>
-        combine(groupby(_, :variable), 
-            :value => (x -> quantile(x, 0.1)) => :lower,
-            :value => (x -> quantile(x, 0.9)) => :upper,
-        )
-    df1.x = levelcode.(df1.variable)
+        subset(_, :Subset => x -> x .== matches[clu, 1])
     df1.ARMS .= "ARMS1"
-    df2 =@pipe betas2 |>
-        subset(_, :Subset => x -> x .== matches[clu, 2]) |>
-        # transform(groupby(_, [:variable, :Subset]), :value => (x-> quantile(x, 0.1)) => :q5) |>
-        # transform(groupby(_, [:variable, :Subset]), :value => (x-> quantile(x, 0.9)) => :q95) |>
-        # filter(row -> row.q5 < row.value < row.q95, _) |>
-        transform(_, :variable => categorical => :variable) |>
-        combine(groupby(_, :variable), 
-            :value => (x -> quantile(x, 0.1)) => :lower,
-            :value => (x -> quantile(x, 0.9)) => :upper,
-        )
-    df2.x = levelcode.(df2.variable)
+    df2 = @pipe betas2 |>
+        subset(_, :Subset => x -> x .== matches[clu, 2])
     df2.ARMS .= "ARMS2"
-    
-    width = 0.4
-    p = plot(; xlim = (0.5 - width, length(levels(df1.variable)) + 0.5 + width),
-         ylim = (minimum(df1.lower)-0.5 - width, maximum(df1.upper) + 0.5 + width),
-            xticks = (1:length(levels(df1.variable)), levels(df1.variable)),
-            legend=false
-            )
-    plot!(p, [NaN], [NaN], label = "ARMS1", fillcolor = :steelblue)
-    plot!(p, [NaN], [NaN], label = "ARMS2", fillcolor = :red, legend = true, legendfont = font(10))
-    for row in eachrow(df1)
-         xleft = row.x - width /2
-         xright = row.x + width /2
-         x_rect = [xleft, xright, xright, xleft]
-         y_rect = [row.lower, row.lower, row.upper, row.upper]
-         plot!(p, Shape(x_rect .- (width/2), y_rect), fillcolor = :steelblue, label = nothing)
-    end
-    for row in eachrow(df2)
-         xleft = row.x - width /2
-         xright = row.x + width /2
-         x_rect = [xleft, xright, xright, xleft]
-         y_rect = [row.lower, row.lower, row.upper, row.upper]
-         plot!(p, Shape(x_rect .+ (width/2), y_rect), fillcolor = :red, label= nothing)
-    end
 
-    plot!(p, title = "Subset" * string(clu), titlefont = font(10))
+    df = vcat(df1, df2)
+    df.variable = categorical(string.(df.variable); levels=string.(assocVars), ordered=true)
+
+    p = StatsPlots.boxplot(df.variable, df.value;
+      group = df.ARMS,
+      fillalpha = 0.6,
+      outliers = false,
+      bar_width = 0.7,
+      legend = (clu == nmatch - 1),
+      legendfont = font(5),
+      title = "Subset" * string(clu),
+      titlefont = font(10),
+      xrotation = 45,
+    )
     plots[clu] = p
   catch e
     @warn "Subset $clu association panel failed; using placeholder" exception=e
@@ -554,16 +494,20 @@ for clu in 1:nmatch
   end
 end
 
-for sp in plots[nmatch-1:nmatch]
-    plot!(sp, bottom_margin = 2*Plots.mm, legend = false)
-    xaxis!(sp, true, font = font(10))
+for sp in plots[1:max(0, nmatch - 2)]
+    xaxis!(sp, false)
+    plot!(sp, bottom_margin = -10 * Plots.mm, legend = false)
 end
-for sp in plots[1:nmatch-2]
-  xaxis!(sp, false)
-  plot!(sp, bar_width = 8, bottom_margin = -15*Plots.mm, legend = false)
+if nmatch >= 2
+  plot!(plots[nmatch - 1], legend = true, legendfont = font(5), bottom_margin = 2 * Plots.mm)
+  plot!(plots[nmatch], legend = false, bottom_margin = 2 * Plots.mm)
+  xaxis!(plots[nmatch - 1], true, font = font(10))
+  xaxis!(plots[nmatch], true, font = font(10))
+elseif nmatch == 1
+  plot!(plots[1], legend = true)
 end
-plot!(plots[nmatch-1], legend = true, legendfont = font(5))
-p2 = plot(plots..., layout = (ceil(Int, nmatch/2),2), xrotation = 45)
+
+p2 = plot(plots[1:nmatch]..., layout = (ceil(Int, nmatch / 2), 2), xrotation = 45)
 Plots.savefig(p2, "output_v3-dl-centered/openTotal/assocBox.png")
 
 
