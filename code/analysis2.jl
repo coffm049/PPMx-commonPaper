@@ -52,9 +52,9 @@ function modelEval(outcome::Symbol, datafile, testDF, prefix)
 
     #A1train[A1train.adhdLevel .!= 0, :]
     modelVars= [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
-    X = convert(Matrix{Float64}, Matrix(A1train[:, modelVars]) .* 1.5)
+    X = convert(Matrix{Float64}, Matrix(A1train[:, modelVars]))
     X = hcat(ones(size(X)[1]), X)
-    y = convert(Vector{Float64}, A1train[:, :nTotal]) .* 10
+    y = convert(Vector{Float64}, A1train[:, :nTotal])
     kclusts = argmin([kmeans(X', i).totalcost for i in 1:10])
     kmodel = kmeans(X', kclusts)
     A1train.kclust = string.(kmodel.assignments)
@@ -90,7 +90,7 @@ function modelEval(outcome::Symbol, datafile, testDF, prefix)
     A1train = A1train[A1train.CbestRind .!= 0, :]
     A1train.CbestRind = string.(A1train.CbestRind)
     
-    X = Matrix(A1test[:, modelVars]) .* 1.5
+    X = Matrix(A1test[:, modelVars])
     X = convert(Matrix{Float64}, X)
     X = hcat(ones(size(X)[1]), X)
     A1test.kclust = string.(assign_clusters(X', kmodel.centers))
@@ -100,7 +100,7 @@ function modelEval(outcome::Symbol, datafile, testDF, prefix)
     A1test = A1test[A1test.CbestRind .!= 0, :]
     A1test.CbestRind = string.(A1test.CbestRind)
     
-    X = Matrix(A2Df[:, modelVars]) .* 1.5
+    X = Matrix(A2Df[:, modelVars])
     X = convert(Matrix{Float64}, X)
     X = hcat(ones(size(X)[1]), X)
     yTestBest, cTestBest = postPred(X, mod, [sim[llkIndex]])
@@ -126,10 +126,10 @@ function modelEval(outcome::Symbol, datafile, testDF, prefix)
     assocTab[:, :variable] = replace.(assocTab[:,:variable], " & CbestRind" => "")
     # kmeans
     
-    X = hcat(ones(size(A1test)[1]), Matrix(A1test[:, modelVars]))' .* 1.5
+    X = hcat(ones(size(A1test)[1]), Matrix(A1test[:, modelVars]))'
     A1test.kclust = string.(assign_clusters(X, kmodel.centers))
-    X = hcat(ones(size(A2Df)[1]), Matrix(A2Df[:, modelVars]))' .* 1.5
-    A2Df.kclust = string.(assign_clusters(X .* 1.5, kmodel.centers))
+    X = hcat(ones(size(A2Df)[1]), Matrix(A2Df[:, modelVars]))'
+    A2Df.kclust = string.(assign_clusters(X, kmodel.centers))
     contrasts = Dict(:kclust => EffectsCoding())  # deviation from mean
     # [:age, :female, :uPosUrg, :uLpers, :bbRR, :bbSum, :ADHDcomposite]
     clustlm = lm(@formula(nTotal ~ (age + female + uPosUrg + uLpers + bbRR + bbSum + ADHDcomposite) * kclust), A1train; contrasts=contrasts)
@@ -146,7 +146,7 @@ function modelEval(outcome::Symbol, datafile, testDF, prefix)
     # partitionSummaries(A1train, ppmlm, clustlm, slr, prefix * "train", outcome)
     # partitionSummaries(A1test, ppmlm, clustlm, slr, prefix * "test", outcome)
     filDf = dropmissing(fullDf, modelVars)
-    X = convert(Matrix{Float64}, Matrix(filDf[:, modelVars]) .* 1.25)
+    X = convert(Matrix{Float64}, Matrix(filDf[:, modelVars]))
     X = hcat(ones(size(X)[1]), X)
     yTestBest, cTestBest = postPred(X, mod, [sim[llkIndex]])
     filDf.CbestRind = cTestBest[1,:]

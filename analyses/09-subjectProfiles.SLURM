@@ -16,12 +16,12 @@ export R_HOME="/projects/standard/gdc/public/envs/r-salso/lib/R"
 export LD_LIBRARY_PATH="$R_HOME/lib:$LD_LIBRARY_PATH"
 export PATH="$R_HOME/bin:$PATH"
 
-# v2.0 estimator: use the manually-pulled v2.0 checkout (pull manually on HPC
+# v2.1 estimator: use the manually-pulled v2.1 checkout (pull manually on HPC
 # before submitting; no auto fetch/pull here to avoid concurrent index.lock races).
 # Reads output_v3-dl-centered/openTotalFull{2,3}-v2.jld2, writes output_v3-dl-centered/openTotal/subjectProfilesK5-v2/.
-if [ "$(git -C ~/software/ProductPartitionModels.jl rev-parse --abbrev-ref HEAD)" != "v2.0" ]; then
+if [ "$(git -C ~/software/ProductPartitionModels.jl rev-parse --abbrev-ref HEAD)" != "v2.1" ]; then
   sleep $((RANDOM % 20))
-  git -C ~/software/ProductPartitionModels.jl checkout v2.0
+  git -C ~/software/ProductPartitionModels.jl checkout v2.1
 fi
 cd ~/papers/ABCD-adhd/analyses_v3-dl-centered
 

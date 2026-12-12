@@ -59,9 +59,9 @@ A2test = innerjoin(fullDf, CSV.read("../data/a2TeFl.csv", DataFrame, header= ["I
 test = vcat(A1test[completecases(A1test), :], A2test[completecases(A2test), :])
 
 modelVars = [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
-Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]) .* 1.1)
+Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]))
 Xtest = hcat(ones(size(Xtest)[1], 1), Xtest)
-ytest = convert(Vector{Float64}, test[:, outcome]) .* 6
+ytest = convert(Vector{Float64}, test[:, outcome])
 
 nTest = length(ytest)
 

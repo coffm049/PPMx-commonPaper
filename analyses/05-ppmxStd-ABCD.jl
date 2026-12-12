@@ -57,12 +57,12 @@ train = vcat(A1train[completecases(A1train), :], A2train[completecases(A2train),
 test = vcat(A1test[completecases(A1test), :], A2test[completecases(A2test), :])
 
 modelVars = [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
-Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]) .* 1.1)
+Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]))
 Xtrain = hcat(ones(size(Xtrain)[1], 1), Xtrain)
-Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]) .* 1.1)
+Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]))
 Xtest = hcat(ones(size(Xtest)[1], 1), Xtest)
-ytrain = convert(Vector{Float64}, train[:, :nTotal]) .* 6
-ytest = convert(Vector{Float64}, test[:, :nTotal]) .* 6
+ytrain = convert(Vector{Float64}, train[:, :nTotal])
+ytest = convert(Vector{Float64}, test[:, :nTotal])
 
 # ---- standard PPMx (no common-effect model) ----
 # kmeans groupings to initialize partition, as in the PPMx-common script

@@ -18,9 +18,9 @@ mkdir -p logs output_v3-dl-centered
 
 export PATH="$HOME/software/julia-1.11.7/bin:$PATH"
 
-if [ "$(git -C ~/software/ProductPartitionModels.jl rev-parse --abbrev-ref HEAD)" != "v2.0" ]; then
-    echo "Switching ProductPartitionModels.jl to v2.0 branch..."
-    git -C ~/software/ProductPartitionModels.jl checkout v2.0
+if [ "$(git -C ~/software/ProductPartitionModels.jl rev-parse --abbrev-ref HEAD)" != "v2.1" ]; then
+    echo "Switching ProductPartitionModels.jl to v2.1 branch..."
+    git -C ~/software/ProductPartitionModels.jl checkout v2.1
 fi
 
 test -f "$ANALYSIS_DIR/output_v3-dl-centered/sampledDF.csv" || {
