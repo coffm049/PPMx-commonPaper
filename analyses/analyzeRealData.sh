@@ -18,7 +18,8 @@ mkdir -p logs output_v3-dl-centered
 
 export PATH="$HOME/software/julia-1.11.7/bin:$PATH"
 export R_HOME="/projects/standard/gdc/public/envs/r-salso/lib/R"
-export LD_LIBRARY_PATH="$R_HOME/lib:$LD_LIBRARY_PATH"
+export LD_PRELOAD="/projects/standard/gdc/public/envs/MASH/lib/libstdc++.so.6"
+export LD_LIBRARY_PATH="$R_HOME/lib:$R_HOME/lib/R/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PATH="$R_HOME/bin:$PATH"
 
 for required in \
