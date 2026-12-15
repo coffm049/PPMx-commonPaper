@@ -355,30 +355,41 @@ rename!(frfLabels, ["IID", "frfLabel"])
 train = leftjoin(train, frfLabels, on = "IID")
 test = leftjoin(test, frfLabels, on = "IID")
 
-preds = unique(cpred)
-truths = unique(test.frfLabel)
-xhips = fill(NaN, (size(cpred)[2]))
-for i in 1:size(cpred)[2]
-  contig = countmap(zip(cpred[:,i], test.frfLabel))
-  values(contig) .> 4
-  matrix = [get(contig, (p, t), 0) for p in preds, t in truths]
-  mas = matrix .> 6 
-  rowmas = sum.(eachrow(mas))
-  colmas = sum.(eachcol(mas))
-  matrix = matrix[rowmas .> 2, colmas .> 2]
+xhips = fill(NaN, size(cpred, 2))
+for i in 1:size(cpred, 2)
+  pairs = [(cpred[j, i], test.frfLabel[j]) for j in 1:size(cpred, 1)
+           if cpred[j, i] != 0 && !ismissing(test.frfLabel[j])]
+  if isempty(pairs)
+    continue
+  end
 
-  xhips[i] = pvalue(ChisqTest(matrix))
+  preds = sort(unique(first.(pairs)))
+  truths = sort(unique(last.(pairs)))
+  contig = countmap(pairs)
+  matrix = [get(contig, (p, t), 0) for p in preds, t in truths]
+
+  # Drop all-zero rows/columns; ChisqTest requires a positive table.
+  matrix = matrix[vec(sum(matrix, dims=2)) .> 0, vec(sum(matrix, dims=1)) .> 0]
+
+  if size(matrix, 1) >= 2 && size(matrix, 2) >= 2 && sum(matrix) > 0
+    xhips[i] = pvalue(ChisqTest(matrix))
+  end
 end
 
-quantile(filter(!isnan, xhips), [0.05, 0.95])
+frf_idx = findall(!ismissing, test.frfLabel)
+frf_labels = Int.(test[frf_idx, :frfLabel])
+if any(!isnan, xhips)
+  quantile(filter(!isnan, xhips), [0.05, 0.95])
+end
 
 # RI comparison
 quantile([Clustering.randindex(s, test.ADHD1)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.48 - 0.52
 quantile([Clustering.randindex(s, test.ADHD2)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.47 - 0.51
 quantile([Clustering.randindex(s, test.ADHD3)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.42 - 0.50
 quantile([Clustering.randindex(s, test.ADHD4)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.37 - 0.50
-test.frfLabel = convert(Vector{Int64}, test.frfLabel)
-quantile([Clustering.randindex(s, test.frfLabel)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.52 - 0.67
+if !isempty(frf_idx)
+  quantile([Clustering.randindex(s[frf_idx], frf_labels)[2] for s in eachcol(cpred)], [0.05, 0.95]) # 0.52 - 0.67
+end
 
 gcounts = fill(NaN, (size(cpred)[2], K))
 
