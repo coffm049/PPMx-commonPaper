@@ -294,7 +294,7 @@ end
 #   # @df df2 scatter!(:variable, :m, label = "ARMS1", side = :right)
 
 
-for sp in plots[1:3]
+for sp in plots[1:min(3, end)]
     xaxis!(sp, false, font = font(10))
     plot!(sp, legend = false, bottom_margin = -10*Plots.mm)
 end
