@@ -41,30 +41,30 @@ const SALSO_NRUNS = 100
 # ============================================================================
 # Helper: evaluate metrics on 15-85 percentile trimmed predictions per iteration
 # ============================================================================
-# function eval_trimmed_metrics(y_draws, c_draws, ytest, teComm, commTe; lower=0.15, upper=0.85)
-#     n_draws = size(y_draws, 1)
-#     rmse_vals = Float64[]
-#     ari_vals = Float64[]
-#     for i in 1:n_draws
-#         y_i = y_draws[i, :]
-#         c_i = c_draws[i, :]
-#         p15 = quantile(y_i, lower)
-#         p85 = quantile(y_i, upper)
-#         mask = (y_i .>= p15) .& (y_i .<= p85)
-#         n_keep = sum(mask)
-#         n_keep < 2 && continue
-#         push!(rmse_vals, sqrt(mean((y_i[mask] .- ytest[mask]) .^ 2)))
-#         te_mask = mask[teComm]
-#         if sum(te_mask) >= 2
-#             push!(ari_vals, Clustering.randindex(c_i[teComm][te_mask], commTe[te_mask])[1])
-#         end
-#     end
-#     return (
-#         rmse = isempty(rmse_vals) ? missing : mean(rmse_vals),
-#         ari = isempty(ari_vals) ? missing : mean(ari_vals),
-#         n_draws_used = length(rmse_vals)
-#     )
-# end
+function eval_trimmed_metrics(y_draws, c_draws, ytest, teComm, commTe; lower=0.15, upper=0.85)
+    n_draws = size(y_draws, 1)
+    rmse_vals = Float64[]
+    ari_vals = Float64[]
+    for i in 1:n_draws
+        y_i = y_draws[i, :]
+        c_i = c_draws[i, :]
+        p15 = quantile(y_i, lower)
+        p85 = quantile(y_i, upper)
+        mask = (y_i .>= p15) .& (y_i .<= p85)
+        n_keep = sum(mask)
+        n_keep < 2 && continue
+        push!(rmse_vals, sqrt(mean((y_i[mask] .- ytest[mask]) .^ 2)))
+        te_mask = mask[teComm]
+        if sum(te_mask) >= 2
+            push!(ari_vals, Clustering.randindex(c_i[teComm][te_mask], commTe[te_mask])[1])
+        end
+    end
+    return (
+        rmse = isempty(rmse_vals) ? missing : mean(rmse_vals),
+        ari = isempty(ari_vals) ? missing : mean(ari_vals),
+        n_draws_used = length(rmse_vals)
+    )
+end
 
 # ============================================================================
 # Helper: compute 95% CI from per-draw metrics
@@ -238,9 +238,9 @@ yC, cC = postPred(Xtest, modelC, simC[1:100:end])
 meanC = vec(mean(yC, dims = 1))
 rmseC = sqrt(mean((meanC .- ytest) .^ 2))
 ariC_te = Clustering.randindex(vec(mode.(eachcol(cC)))[teComm], commTe)[1]
-# trimC = eval_trimmed_metrics(yC, cC, ytest, teComm, commTe)
-# rmseC_trim = trimC.rmse
-# ariC_trim = trimC.ari
+trimC = eval_trimmed_metrics(yC, cC, ytest, teComm, commTe)
+rmseC_trim = trimC.rmse
+ariC_trim = trimC.ari
 
 # Per-draw metrics for 95% CI (Bayesian models)
 rmseC_draws = [sqrt(mean((yC[i, :] .- ytest) .^ 2)) for i in 1:size(yC, 1)]
@@ -383,6 +383,9 @@ if all(isfile(f) for f in primaryFiles)
 
     yPmean = vec(mean(yP, dims = 1))
     rmseP = sqrt(mean((yPmean .- ytest) .^ 2))
+    trimP = eval_trimmed_metrics(yP, cP, ytest, teComm, commTe)
+    rmseP_trim = trimP.rmse
+    ariP_trim = trimP.ari
     lpsP = logscore(postPredLogdens(Xtest, ytest, modelP, simP[1:100:end]; crossxy=false))
     ariP_frf = safe_ari(modalP_te, commTe)
 
@@ -395,6 +398,8 @@ if all(isfile(f) for f in primaryFiles)
         testBinderLoss_l = [pBinder_l],
         testBinderLoss_u = [pBinder_u],
         testRMSE = [rmseP],
+        testRMSE_trim = [rmseP_trim],
+        testARI_trim = [ariP_trim],
         testLPS = [lpsP],
     )
     mkpath("output_v3-dl-centered/baselines")
@@ -414,9 +419,11 @@ comparison = DataFrame(
     testARI = [ariC_te, ariK_te, safe_ari(dpmTe[teComm], commTe)],
     testARI_l = [ariC_l, missing, dpm_ari_l],
     testARI_u = [ariC_u, missing, dpm_ari_u],
+    testARI_trim = [ariC_trim, missing, missing],
     testRMSE = [rmseC, rmseK, dpm.rmseoos],
     testRMSE_l = [rmseC_l, missing, dpm_rmse_l],
     testRMSE_u = [rmseC_u, missing, dpm_rmse_u],
+    testRMSE_trim = [rmseC_trim, missing, missing],
     testLPS = [lpsC, lpsK, lpsDpm],
     testLPS_l = [lpsC_l, missing, dpm_lps_l],
     testLPS_u = [lpsC_u, missing, dpm_lps_u],

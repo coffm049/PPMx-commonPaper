@@ -11,9 +11,9 @@ function collect_real_metrics(analyses_dir="."; output_prefix="paper_real_")
     base_combined = CSV.read(base_file, DataFrame)
     nrow(base_combined) > 0 || error("Baseline comparison is empty: $base_file")
 
-    paper_cols = [:model, :testRMSE, :testRMSE_l, :testRMSE_u,
+    paper_cols = [:model, :testRMSE, :testRMSE_l, :testRMSE_u, :testRMSE_trim,
                   :testLPS, :testLPS_l, :testLPS_u,
-                  :testARI, :testARI_l, :testARI_u,
+                  :testARI, :testARI_l, :testARI_u, :testARI_trim,
                   :testARISalsoBinder, :testARISalsoVI,
                   :testARImodalSalsoBinder, :testARImodalSalsoVI,
                   :testBinderLoss,
