@@ -70,7 +70,7 @@ fullDf = vcat(
 modelVars= [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
 
 
-Xtrain = convert(Matrix{Float64}, Matrix(fullDf[:, modelVars]))
+Xtrain = convert(Matrix{Float64}, Matrix(fullDf[:, modelVars]) .* 1.25)
 Xtrain = hcat(ones(size(Xtrain)[1], 1), Xtrain)
 
 # kmeans
@@ -78,7 +78,7 @@ kclust = argmin([kmeans(Xtrain', i).totalcost for i in 2:20])
 kmodel = kmeans(Xtrain', kclust)
 # train.kclust = kmodel.assignments
 rindK1mean = Clustering.randindex(kmodel.assignments, fullDf.adhdLevel)
-y = convert(Vector{Float64}, fullDf[:, :nTotal])
+y = convert(Vector{Float64}, fullDf[:, :nTotal]) .* 8
 
 
 # model
@@ -94,7 +94,7 @@ model.prior.base = Prior_base(
     repeat([alph], dims), # 1.0
     repeat([bet], dims) # 1.0
 )
-model.prior.massParams = [1, 1] # 1e-3 for  common 10, inter 5 
+model.prior.massParams = [1, 1] # 1e-3 for  common 10, inter 5
 model.state.baseline.tau0 = 1e6
 mcmc!(model, 10000; mixDPM=true)
 sim = mcmc!(model, 6000; mixDPM=true)

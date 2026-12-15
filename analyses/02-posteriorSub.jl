@@ -61,20 +61,20 @@ A2Df = vcat(A2train, A2test)
 sds[:female] = (1.0, 1.0)
 sds[:int] = (1.0, 1.0)
 modelVars= [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
-Xtrain = convert(Matrix{Float64}, Matrix(A1train[:, modelVars]))
+Xtrain = convert(Matrix{Float64}, Matrix(A1train[:, modelVars]) .* 1.1)
 Xtrain = hcat(ones(size(Xtrain)[1], 1), Xtrain)
 
-Xtrain2 = convert(Matrix{Float64}, Matrix(A2train[:, modelVars]))
+Xtrain2 = convert(Matrix{Float64}, Matrix(A2train[:, modelVars]) .* 1.1)
 Xtrain2 = hcat(ones(size(Xtrain2)[1], 1), Xtrain2)
 
-Xtest = convert(Matrix{Float64}, Matrix(A2Df[:, modelVars]))
+Xtest = convert(Matrix{Float64}, Matrix(A2Df[:, modelVars]) .* 1.1)
 Xtest = hcat(ones(size(Xtest)[1], 1), Xtest)
 
-Xtest2 = convert(Matrix{Float64}, Matrix(A1Df[:, modelVars]))
+Xtest2 = convert(Matrix{Float64}, Matrix(A1Df[:, modelVars]) .* 1.1)
 Xtest2 = hcat(ones(size(Xtest2)[1], 1), Xtest2)
 
-y2 = convert(Vector{Float64}, A1Df[:, :nTotal])
-y1 = convert(Vector{Float64}, A2Df[:, :nTotal])
+y2 = convert(Vector{Float64}, A1Df[:, :nTotal]) .* 6
+y1 = convert(Vector{Float64}, A2Df[:, :nTotal]) .* 6
 
 
 #keykey = [

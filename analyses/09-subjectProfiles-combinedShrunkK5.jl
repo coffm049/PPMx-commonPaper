@@ -29,8 +29,8 @@ A1test  = A1test[completecases(A1test),:];  A2test = A2test[completecases(A2test
 train = vcat(A1train, A2train); test = vcat(A1test, A2test)
 sds[:female]=(1.0,1.0); sds[:int]=(1.0,1.0)
 modelVars = [:age,:female,:uPosUrg,:uLplanning,:uLpers,:uNegUrg,:bbRR,:bbFS,:bbSum]
-Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars])); Xtrain = hcat(ones(size(Xtrain,1),1), Xtrain)
-Xtest  = convert(Matrix{Float64}, Matrix(test[:, modelVars])); Xtest  = hcat(ones(size(Xtest,1),1), Xtest)
+Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]) .* 1.1); Xtrain = hcat(ones(size(Xtrain,1),1), Xtrain)
+Xtest  = convert(Matrix{Float64}, Matrix(test[:, modelVars])  .* 1.1); Xtest  = hcat(ones(size(Xtest,1),1), Xtest)
 
 # Covariates for which per-covariate deviation profiles are produced.
 # `female` is EXCLUDED, for two reasons.

@@ -137,12 +137,12 @@ trComm = Int[]
 commTr = Int[]
 
 # Design matrices: train on ALL training, predict on FRF-matched test
-Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]))
+Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]) .* 1.1)
 Xtrain = hcat(ones(size(Xtrain, 1), 1), Xtrain)
-Xtest = convert(Matrix{Float64}, Matrix(test_frf[:, modelVars]))
+Xtest = convert(Matrix{Float64}, Matrix(test_frf[:, modelVars]) .* 1.1)
 Xtest = hcat(ones(size(Xtest, 1), 1), Xtest)
-ytrain = convert(Vector{Float64}, train[:, outcome])
-ytest = convert(Vector{Float64}, test_frf[:, outcome])
+ytrain = convert(Vector{Float64}, train[:, outcome]) .* 6
+ytest = convert(Vector{Float64}, test_frf[:, outcome]) .* 6
 
 # Safe ARI helper (returns missing for empty inputs)
 safe_ari(a, b) = (length(a) == 0 || length(b) == 0) ? missing : Clustering.randindex(a, b)[1]
@@ -177,7 +177,7 @@ rmseK = sqrt(mean(((predict(kmLm, test_frf)) .- test_frf[!, outcome]) .^ 2))
 # 2. DP Gaussian mixture baseline (module DPMM)
 # ============================================================================
 dpm = dpm_regression_compare(copy(train), copy(test_frf), modelVars, predVars, outcome, :community;
-                             alpha=1.0, iters=4000, scale=1.0, return_chain=true)
+                             alpha=1.0, iters=4000, scale=1.1, return_chain=true)
 dpmTr = dpm.trainLabels
 dpmTe = dpm.testLabels
 

@@ -56,10 +56,10 @@ A1Df = vcat(A1train, A2test)
 A2Df = vcat(A2train, A2test)
 
 modelVars= [:age, :female, :uPosUrg, :uLpers, :bbRR, :bbSum, :ADHDcomposite]
-X1 = convert(Matrix{Float64}, Matrix(A1Df[:, modelVars]))
+X1 = convert(Matrix{Float64}, Matrix(A1Df[:, modelVars]) .* 1.25)
 X1 = hcat(ones(size(X1)[1], 1), X1)
 
-X2 = convert(Matrix{Float64}, Matrix(A2Df[:, modelVars]))
+X2 = convert(Matrix{Float64}, Matrix(A2Df[:, modelVars]) .* 1.25)
 X2 = hcat(ones(size(X2)[1], 1), X2)
 
 @load "output_v3-dl-centered/subTotalStableCombined.jld2" simStable1 modelStable11 modelStable12
