@@ -71,10 +71,10 @@ test = vcat(A1test, A2test)
 modelVars= [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
 
 
-Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]) .* 1.25)
+Xtrain = convert(Matrix{Float64}, Matrix(train[:, modelVars]))
 Xtrain = hcat(ones(size(Xtrain)[1], 1), Xtrain)
 
-Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]) .* 1.25)
+Xtest = convert(Matrix{Float64}, Matrix(test[:, modelVars]))
 Xtest = hcat(ones(size(Xtest)[1], 1), Xtest)
 
 # kmeans
@@ -82,8 +82,8 @@ kclust = argmin([kmeans(Xtrain', i).totalcost for i in 2:20])
 kmodel = kmeans(Xtrain', kclust)
 # train.kclust = kmodel.assignments
 rindK1mean = Clustering.randindex(kmodel.assignments, train.adhdLevel)
-y1 = convert(Vector{Float64}, train[:, :nTotal]) .* 8
-y2 = convert(Vector{Float64}, test[:, :nTotal]) .* 8
+y1 = convert(Vector{Float64}, train[:, :nTotal])
+y2 = convert(Vector{Float64}, test[:, :nTotal])
 
 
 # model
@@ -99,7 +99,7 @@ model.prior.base = Prior_base(
     repeat([alph], dims), # 1.0
     repeat([bet], dims) # 1.0
 )
-model.prior.massParams = [1, 1] # 1e-3 for  common 10, inter 5
+model.prior.massParams = [1, 1] # 1e-3 for  common 10, inter 5 
 model.state.baseline.tau0 = 1e6
 mcmc!(model, 10000; mixDPM=true)
 sim = mcmc!(model, 6000; mixDPM=true)

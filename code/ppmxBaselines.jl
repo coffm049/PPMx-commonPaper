@@ -302,7 +302,7 @@ collapses to a single cluster.
 function dpm_regression_compare(trainDf, testDf, clustVars, predVars, outcome,
                                 dmnLabels; alpha=1.0, iters=4000, scale=1.1,
                                 return_chain=false, burnin=nothing, seed=20240601)
-    Xtr = convert(Matrix{Float64}, Matrix(trainDf[:, clustVars])) .* scale
+    Xtr = convert(Matrix{Float64}, Matrix(trainDf[:, clustVars]))
     Xtr = Xtr'   # dims x N; columns = points for DPMM (no intercept column)
 
     burnin_used = missing
@@ -317,7 +317,7 @@ function dpm_regression_compare(trainDf, testDf, clustVars, predVars, outcome,
     # and OOS nearest-centroid labels use the same scheme
     trainDf.kclust = string.(indexin(labels, unique(labels)))
 
-    Xte = convert(Matrix{Float64}, Matrix(testDf[:, clustVars])) .* scale
+    Xte = convert(Matrix{Float64}, Matrix(testDf[:, clustVars]))
     Xte = Xte'
     if return_chain
         # project test points onto final-state centroids
