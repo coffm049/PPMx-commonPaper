@@ -97,13 +97,20 @@ function fit_arm(trainDF, arm_label, combined_file, stable_file, mcmc1_file, mcm
 end
 
 mkpath("output_v3-dl-centered")
-fit_arm(A1train, "ARMS1",
-    "output_v3-dl-centered/subTotalCombined.jld2",
-    "output_v3-dl-centered/subTotalStableCombined.jld2",
-    "output_v3-dl-centered/subTotalmcmc1.jld2",
-    "output_v3-dl-centered/subTotalmcmc2.jld2")
-fit_arm(A2train, "ARMS2",
-    "output_v3-dl-centered/subTotal2Combined.jld2",
-    "output_v3-dl-centered/subTotal2StableCombined.jld2",
-    "output_v3-dl-centered/subTotal2mcmc1.jld2",
-    "output_v3-dl-centered/subTotal2mcmc2.jld2")
+# ARGS[1]: "1" = ARMS1 only, "2" = ARMS2 only, omitted/"all" = both (sequential).
+# Prefer the separate ARMS1/ARMS2 SLURM jobs so the two fits run in parallel.
+arm_arg = isempty(ARGS) ? "all" : lowercase(ARGS[1])
+if arm_arg in ("1", "all", "arms1")
+    fit_arm(A1train, "ARMS1",
+        "output_v3-dl-centered/subTotalCombined.jld2",
+        "output_v3-dl-centered/subTotalStableCombined.jld2",
+        "output_v3-dl-centered/subTotalmcmc1.jld2",
+        "output_v3-dl-centered/subTotalmcmc2.jld2")
+end
+if arm_arg in ("2", "all", "arms2")
+    fit_arm(A2train, "ARMS2",
+        "output_v3-dl-centered/subTotal2Combined.jld2",
+        "output_v3-dl-centered/subTotal2StableCombined.jld2",
+        "output_v3-dl-centered/subTotal2mcmc1.jld2",
+        "output_v3-dl-centered/subTotal2mcmc2.jld2")
+end
