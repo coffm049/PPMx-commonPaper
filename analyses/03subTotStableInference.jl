@@ -62,8 +62,14 @@ X1 = hcat(ones(size(X1)[1], 1), X1)
 X2 = convert(Matrix{Float64}, Matrix(A2Df[:, modelVars]))
 X2 = hcat(ones(size(X2)[1], 1), X2)
 
-@load "output_v3-dl-centered/subTotalStableCombined.jld2" simStable1 modelStable11 modelStable12
-@load "output_v3-dl-centered/subTotal2StableCombined.jld2" simStable2 modelStable21 modelStable22
+simStable1, modelStable11, modelStable12 = jldopen("output_v3-dl-centered/subTotalStableCombined.jld2", "r") do file
+    allkeys = collect(keys(file))
+    file[allkeys[1]], file[allkeys[2]], file[allkeys[3]]
+end
+simStable2, modelStable21, modelStable22 = jldopen("output_v3-dl-centered/subTotal2StableCombined.jld2", "r") do file
+    allkeys = collect(keys(file))
+    file[allkeys[1]], file[allkeys[2]], file[allkeys[3]]
+end
 
 # v2.0: sim1/sim2/model12/model22 were never loaded (UndefVarError); load
 # positionally mirroring modelEval (obj1=sim). Filter all sims to complete
