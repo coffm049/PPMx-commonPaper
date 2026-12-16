@@ -3,7 +3,7 @@
 function modelEval(outcome::Symbol, datafile, testDF, prefix)
    
     fullDf = CSV.read("output/sampledDF.csv", DataFrame)
-    dataDir = "/panfs/jay/groups/2/feczk001/shared/projects/FEZ_USERS/feczk001/UPPS_ABCD_FRF/code/jacob/"
+    dataDir = "/projects/standard/feczk001/shared/projects/FEZ_USERS/feczk001/UPPS_ABCD_FRF/code/jacob/"
     filepaths = [dataDir * "ADHDscores_flanker_ARMS1_merged.csv",
         dataDir * "ADHDscores_flanker_ARMS2_merged.csv"]
     frfLabels = reduce(vcat, [CSV.read(f, DataFrame; select = ["subjectkey", "community"]) for f in filepaths])

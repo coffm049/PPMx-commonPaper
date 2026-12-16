@@ -149,7 +149,7 @@ function modelEval(outcome::Symbol)
     fullDf, standardization_params = loadNclean()
     prefix = "output/" * string(outcome) * "/" * string(outcome)
     
-    dataDir = "/panfs/jay/groups/2/feczk001/shared/projects/FEZ_USERS/feczk001/UPPS_ABCD_FRF/code/jacob/"
+    dataDir = "/projects/standard/feczk001/shared/projects/FEZ_USERS/feczk001/UPPS_ABCD_FRF/code/jacob/"
     # FRF labels
     if outcome == :nFlank 
         filepaths = [dataDir * "ADHDscores_flanker_ARMS1_merged.csv",
