@@ -390,12 +390,24 @@ for clu in 1:nmatch
 
     df = vcat(df1, df2)
     df.variable = categorical(string.(df.variable); levels=string.(modelVars), ordered=true)
+    # v3.0: (a) drop non-finite and extreme-tail draws per variable x ARMS so a
+    # divergent ARMS2 tail cannot set the axis (cf. support-table intervals
+    # spanning [-10,23]); (b) DODGE: offset ARMS1/ARMS2 boxes by -/+0.2 around
+    # each variable position -- StatsPlots grouped boxplot overlapped them.
+    df = @chain df begin
+      @group_by(variable, ARMS)
+      @filter(isfinite(value))
+      @filter(quantile(value, 0.005) <= value <= quantile(value, 0.995))
+      @ungroup
+    end
+    df.x = levelcode.(df.variable) .+ ifelse.(df.ARMS .== "ARMS1", -0.2, 0.2)
 
-    p = StatsPlots.boxplot(df.variable, df.value;
+    p = StatsPlots.boxplot(df.x, df.value;
       group = df.ARMS,
+      xticks = (1:length(modelVars), string.(modelVars)),
       fillalpha = 0.6,
       outliers = false,
-      bar_width = 0.7,
+      bar_width = 0.35,
       legend = (clu == nmatch - 1),
       legendfont = font(5),
       title = "Subset" * string(clu),
@@ -475,12 +487,22 @@ for clu in 1:nmatch
 
     df = vcat(df1, df2)
     df.variable = categorical(string.(df.variable); levels=string.(assocVars), ordered=true)
+    # v3.0: same dodge + tail filter as the covariate panel above (the 5-95%
+    # filter on `betas` pooled over ARMS does not stop one arm's tail).
+    df = @chain df begin
+      @group_by(variable, ARMS)
+      @filter(isfinite(value))
+      @filter(quantile(value, 0.005) <= value <= quantile(value, 0.995))
+      @ungroup
+    end
+    df.x = levelcode.(df.variable) .+ ifelse.(df.ARMS .== "ARMS1", -0.2, 0.2)
 
-    p = StatsPlots.boxplot(df.variable, df.value;
+    p = StatsPlots.boxplot(df.x, df.value;
       group = df.ARMS,
+      xticks = (1:length(assocVars), string.(assocVars)),
       fillalpha = 0.6,
       outliers = false,
-      bar_width = 0.7,
+      bar_width = 0.35,
       legend = (clu == nmatch - 1),
       legendfont = font(5),
       title = "Subset" * string(clu),

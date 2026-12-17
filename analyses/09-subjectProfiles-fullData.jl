@@ -322,16 +322,32 @@ CSV.write("output_v3-dl-centered/openTotal/subjectProfilesFullData-v2/subjectPos
 
 # --- Posterior predictive checks using ProductPartitionModels.postPred ---
 # Compute predictive draws for the held-out test set, grouped by SALSO cluster
-yPred, cAlloc, meanPred = postPred(Xtest, model, simAll[1:100:end])
-# Assign each test subject to their posterior modal SALSO cluster
-test_salso = Vector{Int}(undef, size(yPred, 2))
+# v3.0 FIX (K=2 figure showed subsets 0,1,2 and a +-3e5 box for "subset 0"):
+# postPred codes a NEW-cluster allocation as 0 (and real clusters 1..K).
+# The old code took mode(cAlloc) over ALL draws of simAll (unfiltered, any K)
+# and wrote mean(meanPred), so (a) "subset 0" = subjects mostly allocated to a
+# new singleton cluster, whose predictive draws come from the prior for a
+# brand-new cluster and explode, and (b) meanPred averages those draws in.
+# Fix: use only modal-K draws (`sim`), summarise each subject by the MEDIAN
+# predictive draw over draws allocated to an EXISTING cluster (1..modeK) with
+# finite draws, and label by the modal such allocation. Subjects with no
+# existing-cluster draw get salso=0 (unassigned) and are dropped by the R plot.
+yPred, cAlloc, meanPred = postPred(Xtest, model, sim[1:100:end])
+test_salso = zeros(Int, size(yPred, 2)); yhat = fill(NaN, size(yPred, 2)); n_used = zeros(Int, size(yPred, 2))
 for j in 1:size(yPred, 2)
-    test_salso[j] = mode(cAlloc[:, j])
+    ok = [s for s in 1:size(yPred, 1) if 1 <= cAlloc[s, j] <= modeK && isfinite(yPred[s, j])]
+    n_used[j] = length(ok)
+    if !isempty(ok)
+        test_salso[j] = mode(cAlloc[ok, j])
+        yhat[j] = median(yPred[ok, j])
+    end
 end
+@info "postPred: $(sum(test_salso.==0)) subjects unassigned (no existing-cluster draw); median draws used=$(median(n_used))"
 postPredDF = DataFrame(
     IID = test.IID,
     salso = test_salso,
-    nTotal_pred = vec(mean(meanPred, dims=1))
+    nTotal_pred = yhat,
+    n_draws_used = n_used
 )
 CSV.write("output_v3-dl-centered/openTotal/subjectProfilesFullData-v2/postPred.csv", postPredDF)
 @info "Saved postPred.csv with posterior predictive nTotal per test subject"

@@ -17,12 +17,12 @@
 #     outside the plotted range, and why the scale is what it is) now lives in
 #     the LaTeX caption instead, where it belongs.
 #
-# NOTE ON THE DATA. 27.4% of subjects have |nTotal_pred| > 1000 while the
-# interquartile range of every subset lies within [-40, 2]; the tail reaches
-# ~8e5. Those divergent predictions are a known pipeline artifact (the same
-# signature as the constant 2.03e97 `female` column that used to sit in
-# anchors.csv/Dbar.csv), not signal. The y range is therefore chosen to cover
-# every subset's IQR with a margin rather than the full data range.
+# NOTE ON THE DATA (v3.0): the old postPred.csv mixed new-cluster (label 0)
+# predictive draws into meanPred, giving one phantom group with IQR ~[-3e5,1e5]
+# that flattened the real subsets to lines at 0. The Julia producer now emits
+# median-over-existing-cluster draws with salso in 1..K, so this script's IQR
+# y-range (coord_cartesian below) is a safety clip for any residual tails, and
+# the printed n_out must be copied into the LaTeX caption.
 
 suppressPackageStartupMessages({
   library(ggplot2)
@@ -30,8 +30,8 @@ suppressPackageStartupMessages({
 })
 
 args <- commandArgs(trailingOnly = TRUE)
-src <- if (length(args) >= 1) args[1] else "output_v3-dl-centered/openTotal/subjectProfilesK5-v2/postPred.csv"
-out_dir <- if (length(args) >= 2) args[2] else "output_v3-dl-centered/openTotal/subjectProfilesK5-v2"
+src <- if (length(args) >= 1) args[1] else "output_v3-dl-centered/openTotal/subjectProfilesFullData-v2/postPred.csv"
+out_dir <- if (length(args) >= 2) args[2] else "output_v3-dl-centered/openTotal/subjectProfilesFullData-v2"
 if (!file.exists(src)) stop("missing: ", src)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 d <- read.csv(src, stringsAsFactors = FALSE)
@@ -39,8 +39,20 @@ d <- read.csv(src, stringsAsFactors = FALSE)
 stopifnot(all(c("IID", "salso", "nTotal_pred") %in% names(d)))
 
 d$y <- as.numeric(d$nTotal_pred)
+# v3.0: salso==0 means "unassigned / new-cluster allocation in postPred" (see
+# 09-subjectProfiles-*.jl), NOT a real subset. With modal K=2 the only legal
+# labels are 1,2. Dropping (and reporting) 0/non-finite rows here is necessary
+# but not sufficient -- the Julia side now also uses median-over-existing-cluster
+# draws, so group 0's divergent draws never enter y in the first place.
+bad <- !is.finite(d$y) | is.na(d$salso) | d$salso < 1
+cat(sprintf("dropping %d unassigned/non-finite subjects (salso==0 or y not finite)\n", sum(bad)))
+d <- d[!bad, , drop = FALSE]
+stopifnot(all(d$salso >= 1))
+# Recode defensively to 1..K(SALSO) in case upstream labels are ever 0-based
+# again, so the figure can never silently show K+1 panels.
+lev <- sort(unique(d$salso)); d$salso <- match(d$salso, lev)
 d$subset <- factor(sprintf("Subset %d", d$salso),
-                   levels = sprintf("Subset %d", sort(unique(d$salso))))
+                   levels = sprintf("Subset %d", seq_along(lev)))
 
 cat(sprintf("n = %d subjects, %d subsets\n", nrow(d), nlevels(d$subset)))
 
