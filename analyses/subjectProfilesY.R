@@ -56,10 +56,15 @@ d$subset <- factor(sprintf("Subset %d", d$salso),
 
 cat(sprintf("n = %d subjects, %d subsets\n", nrow(d), nlevels(d$subset)))
 
-# y range covering every subset's IQR plus 8% padding, so the boxes are readable
+# y range covering every subset's 1.5*IQR whisker fences plus 8% padding.
+# (The previous IQR-only limits clipped ~25% of subjects BY CONSTRUCTION --
+# every point outside its own Q1..Q3 -- so the reported "% outside" was
+# meaningless. Fence limits clip only genuine whisker outliers.)
 lims <- function(v) {
   z <- tapply(v, d$subset, function(g) {
-    qq <- quantile(g, c(0.25, 0.75), na.rm = TRUE); c(qq[1], qq[2])
+    qq <- quantile(g, c(0.25, 0.75), na.rm = TRUE)
+    iqr <- qq[2] - qq[1]
+    c(qq[1] - 1.5 * iqr, qq[2] + 1.5 * iqr)  # boxplot whisker fences
   })
   m <- matrix(unlist(z), ncol = 2, byrow = TRUE)
   pad <- 0.08 * diff(range(m))
