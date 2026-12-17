@@ -22,7 +22,7 @@ end
 using JLD2, CSV, DataFrames, Statistics, Printf, StatsBase  # StatsBase for mode()
 
 modelVars = [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
-labels    = ["ARMS1", "ARMS2"]
+labels    = ["Chain1", "Chain2"]  # mcmc1/mcmc2 are two chains of one fit (verified: near-identical summaries), NOT ARMS1/ARMS2 models
 files     = ["output_v3-dl-centered/openTotalFullDatamcmc1-v2.jld2",
              "output_v3-dl-centered/openTotalFullDatamcmc2-v2.jld2"]
 
