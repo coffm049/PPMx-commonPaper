@@ -12,9 +12,7 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 postpred_path <- if (length(args) >= 1) args[1] else "paper_update_hpc/postPred.csv"
-sampled_path  <- if (length(args) >= 2) args[2] else
-  if (file.exists("output_v3-dl-centered/sampledDF.csv")) "output_v3-dl-centered/sampledDF.csv"
-  else "output/sampledDF.csv"
+sampled_path <- if (length(args) >= 2) args[2] else if (file.exists("output_v3-dl-centered/sampledDF.csv")) "output_v3-dl-centered/sampledDF.csv" else "output/sampledDF.csv"
 outdir <- if (length(args) >= 3) args[3] else "paper_update_hpc"
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
