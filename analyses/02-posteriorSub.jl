@@ -226,11 +226,32 @@ for c in 1:maximum(cpred)
     append!(prototypes, findfirst((pmods  .== m) .& (mods .== c)))
 end
 
-# relabe all occurences of this individual the same cluster
-for (label, proto) in enumerate(prototypes)
-    for col in eachcol(cpred)
-        col[col .== col[proto]] .= label
+# v3.0 FIX: the old prototype relabel rewrote labels in-place draw-by-draw
+# (`col[col .== col[proto]] .= label` inside the label loop), so later labels
+# clobbered earlier ones and whole clusters collapsed to a single label --
+# downstream varPost then had empty/constant slices (the degenerate ARMS2
+# lines at 0 in groupCovarInterval.png). Align each draw's labels to the modal
+# (per-subject mode) partition instead: greedy max-overlap one-to-one map.
+function align_allocations(Cmat::AbstractMatrix{<:Integer})
+    ref = [(occ = filter(!=(0), Cmat[:, j]); isempty(occ) ? 0 : mode(occ)) for j in 1:size(Cmat, 2)]
+    labs = sort(unique(ref))
+    out = similar(Cmat)
+    for s in 1:size(Cmat, 1)
+        dlabs = sort(unique(filter(!=(0), Cmat[s, :])))
+        M = [sum((Cmat[s, :] .== dl) .& (ref .== rl)) for rl in labs, dl in dlabs]
+        mp = Dict{Int,Int}(); usedr = falses(length(labs)); usedd = falses(length(dlabs))
+        for _ in 1:min(length(labs), length(dlabs))
+            bi = bj = 0; bv = -1
+            for i in eachindex(labs), j in eachindex(dlabs)
+                if !usedr[i] && !usedd[j] && M[i, j] > bv; bv = M[i, j]; bi = i; bj = j; end
+            end
+            bv <= 0 && break
+            usedr[bi] = usedd[bj] = true; mp[dlabs[bj]] = labs[bi]
+        end
+        for dl in dlabs; haskey(mp, dl) || (mp[dl] = labs[argmax([sum((Cmat[s, :] .== dl) .& (ref .== rl)) for rl in labs])]); end
+        out[s, :] = [get(mp, x, 0) for x in Cmat[s, :]]
     end
+    return out, ref
 end
 
 
@@ -307,12 +328,9 @@ for c in 1:maximum(cs2)
     append!(prototypes2, findfirst((pmods  .== m) .& (mods .== c)))
 end
 
-# relabe all occurences of this individual the same cluster
-for (label, proto) in enumerate(prototypes2)
-    for row in eachrow(cpred2)
-        row[row .== row[proto]] .= label
-    end
-end
+# v3.0 FIX: see align_allocations above. (prototypes2/pmods here were computed
+# from cs2 -- the TRAIN allocation matrix -- and indexing cpred2 rows with them
+# mixed subject sets; align cpred2 to its own modal partition instead.)
 
 # [ ] filter to only high consistency subjects
 nmodes = mean(cpred .== reshape([mode(c) for c in eachcol(cpred)], (1, size(cpred, 2))), dims = 1) .> 0.5
@@ -320,6 +338,12 @@ nmodes2 = mean(cpred2 .== reshape([mode(c) for c in eachcol(cpred2)], (1, size(c
 A2Dffil = A2Df[nmodes[1,:], :]
 A1Dffil = A1Df[nmodes2[1,:], :]
 
+
+# v3.0 FIX: align allocation labels to each matrix's own modal partition here,
+# in the orientation the varPost loops below consume (rows = draws).
+cpred, _ = align_allocations(cpred)
+cpred2, _ = align_allocations(cpred2)
+@info "Aligned allocations: cpred labels=$(sort(unique(cpred))) cpred2 labels=$(sort(unique(cpred2)))"
 
 #  find mean covariate distributions
 varPost = Array{Union{Missing, Float64}}(undef, size(cpred)[1], length(modelVars), length(pc))
@@ -363,7 +387,7 @@ end
 machDF = DataFrame(matches, :auto)
 rename!(machDF, [:ARMS1, :ARMS2])
 machDF.dist = matchDist
-CSV.write("matches.csv", machDF)
+CSV.write("output_v3-dl-centered/openTotal/matches.csv", machDF)
 
 
 
@@ -388,6 +412,8 @@ for clu in 1:nmatch
       dropmissing
     df2.ARMS .= "ARMS2"
 
+    @info "Subset $clu covariate panel: matches[$clu]=($clu1,$clu2) rows ARMS1=$(nrow(df1)) ARMS2=$(nrow(df2))"
+    (nrow(df1) == 0 || nrow(df2) == 0) && @warn "Subset $clu: a series is EMPTY (all missing/NaN in varPost); check cluster alignment"
     df = vcat(df1, df2)
     df.variable = categorical(string.(df.variable); levels=string.(modelVars), ordered=true)
     # v3.0: (a) drop non-finite and extreme-tail draws per variable x ARMS so a
