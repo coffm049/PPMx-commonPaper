@@ -19,7 +19,7 @@ try
     Pkg.activate(expanduser("~/software/ProductPartitionModels.jl/simulations"))
 catch
 end
-using JLD2, CSV, DataFrames, Statistics, Printf
+using JLD2, CSV, DataFrames, Statistics, Printf, StatsBase  # StatsBase for mode()
 
 modelVars = [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
 labels    = ["ARMS1", "ARMS2"]
