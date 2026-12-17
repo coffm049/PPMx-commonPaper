@@ -17,7 +17,7 @@ end
 
 
 function checkCommon(sim, coefNum, prefix)
-    commonBeta = [s[:prior_mean_beta][coefNum] for s in sim]
+    commonBeta = [s[:prior_mean_beta][coefNum] for s in sim if isfinite(s[:prior_mean_beta][coefNum])]
     CI = minimumSet(commonBeta; ci=0.9)
     println("CI:" * string(CI))
     # p = lineplot(commonBeta)
@@ -28,8 +28,8 @@ function checkCommon(sim, coefNum, prefix)
     Plots.hline!(CI, label = "90% CI")
     ph = Plots.histogram(commonBeta, label = "Beta" * string(coefNum- 1))
     Plots.vline!(CI, label = "90% CI")
-    meanBeta = mean(commonBeta)
-    print("Mean: " * string(meanBeta))
+    meanBeta = median(commonBeta)
+    print("Median: " * string(meanBeta))
     # display(p)
     plot(pl, ph)
     Plots.savefig(prefix  * "Beta" * string(coefNum - 1) * ".png")

@@ -146,10 +146,11 @@ tabulate(A2Df, :ms1c, :adhdLevel) |>
     tbl -> write_tex("output_v3-dl-centered/subTotal/adhdcountsms1.tex", tbl)
 
 
+# Filtered comparison: subjects assigned (non-zero) by all four models.
+# Label-agnostic so it matches the current fits' K rather than old hard-coded label sets.
 A1filt = A1Df |>
     tbl -> filter(
-    row -> row.m1c ∈ [1, 3, 4,5,6] && row.ms1c ∈ [1,3,4,5,6,7] && 
-    row.m2c ∈ [2,3,4,5,8,9] && row.ms2c ∈ [1,2,3,5,6],
+    row -> row.m1c != 0 && row.ms1c != 0 && row.m2c != 0 && row.ms2c != 0,
         tbl)
 
 A1frf = dropmissing(A1Df, :community)
@@ -177,8 +178,7 @@ A1Clustering.ARMS .= 1
 
 A2filt = A2Df |>
     tbl -> filter(
-    row -> row.m1c ∈ [1, 4,5,6] && row.ms1c ∈ [4,5,6] && 
-    row.m2c ∈ [9, 3] && row.ms2c ∈ [1,2],
+    row -> row.m1c != 0 && row.ms1c != 0 && row.m2c != 0 && row.ms2c != 0,
         tbl)
 
 A2frf = dropmissing(A2Df, :community)
