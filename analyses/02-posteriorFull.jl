@@ -414,8 +414,14 @@ end
 covarLong.variable = categorical(covarLong.variable; ordered=true, levels=string.(modelVars))
 covarLong.subset  = categorical(covarLong.subset;  ordered=true,
                                 levels=["Subset "*string(c) for c in 1:K])
-pCov = StatsPlots.boxplot(string.(covarLong.variable), covarLong.value;
-                         group=covarLong.subset, xrotation=45, legend=:outerright,
+# v3.0: same dodge as 02-posteriorSub.jl -- offset each subset's box around its
+# variable position so subset distributions do not overplot each other.
+covarLong.x = levelcode.(covarLong.variable) .+
+              ((parse.(Int, split.(string.(covarLong.subset), " ")) .|> last) .- (K + 1) / 2) .* 0.36
+pCov = StatsPlots.boxplot(covarLong.x, covarLong.value;
+                         group=covarLong.subset,
+                         xticks=(1:length(modelVars), string.(modelVars)),
+                         xrotation=45, legend=:outerright, bar_width=0.35,
                          outliers=false, palette=:tab20, ylabel="posterior mean",
                          title="Subset posterior distributions of covariates")
 Plots.savefig(pCov, "output_v3-dl-centered/openTotal/groupCovarFull.png")
