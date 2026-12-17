@@ -55,8 +55,6 @@ open("paper_update_hpc/betaEsts_K2.tex", "w") do io
     println(io, "\\begin{tabular}{c|cc}")
     println(io, "Coefficient & $(labels[1]) & $(labels[2]) \\\\ \\hline")
     for (j, v) in enumerate(modelVars)
-        cells = [begin m, lo, hi, _, _ = res[c]; @sprintf("%s [%.2f, %.2f]", string(v), m[j], lo[j], hi[j]) end for c in 1:2]
-        # fix formatting: median first
         cells = [@sprintf("%.2f [%.2f, %.2f]", res[c][1][j], res[c][2][j], res[c][3][j]) for c in 1:2]
         println(io, "$(v) & $(cells[1]) & $(cells[2]) \\\\")
     end
