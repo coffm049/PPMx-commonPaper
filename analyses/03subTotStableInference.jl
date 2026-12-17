@@ -52,10 +52,10 @@ A1train = A1train[completecases(A1train), :]
 A2train = A2train[completecases(A2train), :]
 A1test = A1test[completecases(A1test), :]
 A2test = A2test[completecases(A2test), :]
-A1Df = vcat(A1train, A2test)
+A1Df = vcat(A1train, A1test)
 A2Df = vcat(A2train, A2test)
 
-modelVars= [:age, :female, :uPosUrg, :uLpers, :bbRR, :bbSum, :ADHDcomposite]
+modelVars= [:age, :female, :uPosUrg, :uLplanning, :uLpers, :uNegUrg, :bbRR, :bbFS, :bbSum]
 X1 = convert(Matrix{Float64}, Matrix(A1Df[:, modelVars]))
 X1 = hcat(ones(size(X1)[1], 1), X1)
 
