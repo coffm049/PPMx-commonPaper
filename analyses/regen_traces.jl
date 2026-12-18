@@ -52,6 +52,11 @@ plt = plot(xlabel = "MCMC step", ylabel = "log posterior", legend = :topright, a
 for (i, v) in enumerate(series)
     plot!(plt, v, label = labels[i])
 end
+# Clip display range to the central 99.8% of pooled draws: isolated single-draw
+# excursions (e.g. non-modal-K draws) otherwise dominate the axis. Values are
+# unchanged; only the plotting range is clipped.
+allv = vcat(series...)
+ylims!(plt, quantile(allv, 0.001), quantile(allv, 0.999))
 mkpath("output_v3-dl-centered/openTotal")
 savefig(plt, "output_v3-dl-centered/openTotal/logPosttrace.png")
 @info "wrote output_v3-dl-centered/openTotal/logPosttrace.png"
