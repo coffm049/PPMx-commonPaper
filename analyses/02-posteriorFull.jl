@@ -218,6 +218,7 @@ count_rows |>
                :count => (y -> quantile(y, 0.95)) => :ninetyfifth,
                )
 
+count_rows = filter(row -> row.Value != 0, count_rows)  # drop empty new-subset allocation (label 0)
 plt = plot(count_rows.Column_Index, count_rows.count, group = count_rows.Value, 
      xlabel = "MCMC step",
      ylabel = "Subset size",
