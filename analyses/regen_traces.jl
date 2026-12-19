@@ -48,15 +48,13 @@ function logpost_series(path)
 end
 
 series = [logpost_series(f) for f in files]
+# Drop outlier draws below -4250 from the plotted series and floor the axis there.
+series = [filter(>=(-4250), v) for v in series]
 plt = plot(xlabel = "MCMC step", ylabel = "log posterior", legend = :topright, alpha = 0.7)
 for (i, v) in enumerate(series)
     plot!(plt, v, label = labels[i])
 end
-# Clip display range to the central 99.8% of pooled draws: isolated single-draw
-# excursions (e.g. non-modal-K draws) otherwise dominate the axis. Values are
-# unchanged; only the plotting range is clipped.
-allv = vcat(series...)
-ylims!(plt, -4300.0, quantile(allv, 0.999))
+ylims!(plt, -4250, maximum(vcat(series...)) * 1.01)
 mkpath("output_v3-dl-centered/openTotal")
 savefig(plt, "output_v3-dl-centered/openTotal/logPosttrace.png")
 @info "wrote output_v3-dl-centered/openTotal/logPosttrace.png"
