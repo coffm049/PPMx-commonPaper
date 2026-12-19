@@ -56,7 +56,7 @@ end
 # excursions (e.g. non-modal-K draws) otherwise dominate the axis. Values are
 # unchanged; only the plotting range is clipped.
 allv = vcat(series...)
-ylims!(plt, quantile(allv, 0.001), quantile(allv, 0.999))
+ylims!(plt, -4300.0, quantile(allv, 0.999))
 mkpath("output_v3-dl-centered/openTotal")
 savefig(plt, "output_v3-dl-centered/openTotal/logPosttrace.png")
 @info "wrote output_v3-dl-centered/openTotal/logPosttrace.png"
