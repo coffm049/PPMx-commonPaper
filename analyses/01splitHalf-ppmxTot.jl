@@ -80,7 +80,7 @@ function fit_arm(trainDF, arm_label, combined_file, stable_file, mcmc1_file, mcm
     dims = size(Xtrain)[2]
     model.prior.base = Prior_base(repeat([0.0], dims), repeat([prec], dims), repeat([alph], dims), repeat([bet], dims))
     model.prior.massParams = [1, 1]
-    model.state.baseline.tau0 = 1e6
+    model.state.baseline.tau0 = 1.0
     @info "Split-half fit $arm_label: n=$(size(trainDF,1)) kmeans_k=$kclust"
     mcmc!(model, 10000; mixDPM=true)
     sim1 = mcmc!(model, 6000; mixDPM=true)

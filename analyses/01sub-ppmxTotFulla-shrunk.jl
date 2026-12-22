@@ -100,7 +100,7 @@ model.prior.base = Prior_base(
     repeat([bet], dims) # 1.0
 )
 model.prior.massParams = [1, 1] # 1e-3 for  common 10, inter 5 
-model.state.baseline.tau0 = 1e6
+model.state.baseline.tau0 = 1.0
 mcmc!(model, 10000; mixDPM=true)
 sim = mcmc!(model, 6000; mixDPM=true)
 # v2.0 estimator: distinct filenames so refits never overwrite previous chains.

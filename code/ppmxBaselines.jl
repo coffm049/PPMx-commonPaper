@@ -61,7 +61,7 @@ function fit_standardPPMx(y, X, groupings; nburn=10000, nmc=6000,
         repeat([bet], dims),
     )
     model.prior.massParams = [1, 1]
-    model.state.baseline.tau0 = 1e6
+    model.state.baseline.tau0 = 1.0
 
     mcmc!(model, nburn; mixDPM=false)
     sim = mcmc!(model, nmc; mixDPM=false)

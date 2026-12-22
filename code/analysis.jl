@@ -250,7 +250,7 @@ function modelEval(outcome::Symbol)
         repeat([bet], dims + 1) # 1.0
     )
     model.prior.massParams = [1.0, 1.0] # 1e-3 for  common 10, inter 5 
-    model.state.baseline.tau0 = 1e6
+    model.state.baseline.tau0 = 1.0
     
     # clustering
     Kn = [maximum(s[:C]) for s in sim]
