@@ -64,6 +64,10 @@ echo "=== Submitting split-half refit ==="
 JOB_SUB=$(sbatch --parsable "$ANALYSIS_DIR/01sub-ppmxTotFulla.SLURM")
 echo "Submitted split-half refit with job ID $JOB_SUB"
 
+echo "=== Queueing real-data analysis behind both fits ==="
+JOB_ANALYZE=$(sbatch --parsable --dependency=afterok:${JOB_FULLDATA}:${JOB_SUB} "$ANALYSIS_DIR/analyzeRealData.sh")
+echo "Submitted analysis (runs only after both fits succeed) with job ID $JOB_ANALYZE"
+
 wait_for_job "$JOB_FULLDATA" "full-data refit"
 wait_for_job "$JOB_SUB" "split-half refit"
 

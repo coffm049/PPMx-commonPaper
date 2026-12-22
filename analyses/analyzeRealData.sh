@@ -22,17 +22,38 @@ export LD_PRELOAD="/projects/standard/gdc/public/envs/MASH/lib/libstdc++.so.6"
 export LD_LIBRARY_PATH="$R_HOME/lib:$R_HOME/lib/R/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PATH="$R_HOME/bin:$PATH"
 
-for required in \
-    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFullDatamcmc1-v2.jld2" \
-    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFullDatamcmc2-v2.jld2" \
-    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFull2-v2.jld2" \
-    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFull3-v2.jld2"; do
-    if [ ! -f "$required" ]; then
-        echo "Missing required fit output: $required"
-        echo "Run fitRealData.sh and wait for it to finish before analyzeRealData.sh."
+REQUIRED_OUTPUTS=(
+    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFullDatamcmc1-v2.jld2"
+    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFullDatamcmc2-v2.jld2"
+    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFull2-v2.jld2"
+    "$ANALYSIS_DIR/output_v3-dl-centered/openTotalFull3-v2.jld2"
+)
+
+# If submitted before fitRealData.sh has finished (manual submission without a
+# Slurm dependency), wait here for the fit jobs and their outputs instead of
+# exiting. When queued via fitRealData.sh's --dependency=afterok, the fits are
+# already complete and this loop passes immediately.
+wait_attempt=0
+max_wait_attempts=288 # 288 x 300s = 24h of waiting
+while true; do
+    missing_outputs=()
+    for required in "${REQUIRED_OUTPUTS[@]}"; do
+        [ -f "$required" ] || missing_outputs+=("$required")
+    done
+    active_fits=$(squeue -u "$USER" -h -o %j 2>/dev/null | grep -c '^fitRealData$' || true)
+    if [ "${#missing_outputs[@]}" -eq 0 ] && [ "$active_fits" -eq 0 ]; then
+        break
+    fi
+    wait_attempt=$((wait_attempt + 1))
+    if [ "$wait_attempt" -gt "$max_wait_attempts" ]; then
+        echo "ERROR: timed out after 24h waiting for fitRealData outputs. Missing:"
+        printf '  %s\n' "${missing_outputs[@]}"
         exit 1
     fi
+    echo "[$(date '+%F %T')] Waiting for fitRealData to finish (attempt $wait_attempt/$max_wait_attempts): $active_fits fit job(s) active, ${#missing_outputs[@]} output(s) missing."
+    sleep 300
 done
+echo "All fit outputs present; proceeding with analysis."
 
 if [ "$(git -C ~/software/ProductPartitionModels.jl rev-parse --abbrev-ref HEAD)" != "v2.1" ]; then
     echo "Switching ProductPartitionModels.jl to v2.1 branch..."
