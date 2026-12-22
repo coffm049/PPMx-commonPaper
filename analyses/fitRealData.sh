@@ -28,6 +28,20 @@ test -f "$ANALYSIS_DIR/output_v3-dl-centered/sampledDF.csv" || {
     exit 1
 }
 
+# Move current results to a timestamped backup before overwriting them with
+# the new fits (sampledDF.csv is copied back: the fit scripts require it here).
+OUTPUT_DIR="$ANALYSIS_DIR/output_v3-dl-centered"
+BACKUP_DIR="${OUTPUT_DIR}-backup-$(date +%Y%m%d-%H%M%S)"
+if [ -d "$OUTPUT_DIR" ] && [ -n "$(find "$OUTPUT_DIR" -type f ! -name sampledDF.csv -print -quit)" ]; then
+    echo "Backing up current results: $OUTPUT_DIR -> $BACKUP_DIR"
+    mv "$OUTPUT_DIR" "$BACKUP_DIR"
+    mkdir -p "$OUTPUT_DIR"
+    cp "$BACKUP_DIR/sampledDF.csv" "$OUTPUT_DIR/sampledDF.csv"
+    echo "Previous results preserved in $BACKUP_DIR"
+else
+    echo "No previous results to back up in $OUTPUT_DIR"
+fi
+
 wait_for_job() {
     local jobid="$1" label="$2" states state
 
