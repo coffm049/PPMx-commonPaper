@@ -220,7 +220,7 @@ pmods = mean(cpred .== mods, dims= 2)[:,1]
 # identify the protyptes (all above 95% label consistency)
 prototypes = []
 pc = []
-for c in 1:maximum(cpred)
+for c in sort(unique(mods))
     m = maximum(pmods[mods .== c])
     append!(pc, m)
     append!(prototypes, findfirst((pmods  .== m) .& (mods .== c)))
@@ -322,7 +322,7 @@ quantile(vec(mean(ypred2[filt2,:] .< y2[filt2,:], dims = 2)), [0, 1])
 # identify the protyptes (all above 86% label consistency)
 prototypes2 = []
 pc2 = []
-for c in 1:maximum(cs2)
+for c in sort(unique(mods))
     m = maximum(pmods[mods .== c])
     append!(pc2, m)
     append!(prototypes2, findfirst((pmods  .== m) .& (mods .== c)))

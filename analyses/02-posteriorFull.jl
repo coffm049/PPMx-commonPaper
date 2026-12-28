@@ -186,7 +186,7 @@ pmods = mean(cpred .== mods, dims= 2)[:,1]
 # identify the protyptes (all above 95% label consistency)
 prototypes = []
 pc = []
-for c in 1:maximum(cpred)
+for c in sort(unique(mods))
     m = maximum(pmods[mods .== c])
     append!(pc, m)
     append!(prototypes, findfirst((pmods  .== m) .& (mods .== c)))
